@@ -148,20 +148,42 @@ window.addEventListener("storage",e=>{if(e.key===STORE){load();render()}});
 
 // 좌우로 밀어서 탭 이동. 지금 입력 중인 칸에서 시작한 동작은 커서 이동으로 남겨둔다
 const TABS=["day","month","find","set"];
-let touch=null;
+// 화면이 손가락을 따라오다가, 충분히 밀었거나 빠르게 튕기면 옆 탭이 미끄러져 들어온다
+let touch=null,sliding=false;
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const slide=(node,from,to,ms)=>calm()?Promise.resolve():node.animate(
+  [{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:ms,easing:"cubic-bezier(.22,.8,.36,1)",fill:"forwards"}).finished.then(a=>a.cancel());
 document.addEventListener("touchstart",e=>{const t=e.touches[0],el=e.target;
-  touch=e.touches.length===1&&!(el===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(el.tagName))?{x:t.clientX,y:t.clientY}:null},{passive:true});
+  touch=!sliding&&e.touches.length===1&&!(el===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(el.tagName))?{x:t.clientX,y:t.clientY,at:e.timeStamp,dx:0,on:false}:null},{passive:true});
 document.addEventListener("touchmove",e=>{if(!touch)return;const t=e.touches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;
-  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){touch=null;return} // 세로 스크롤
-  if(Math.abs(dx)<=Math.abs(dy))return;
+  if(!touch.on){
+    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){touch=null;return} // 세로 스크롤
+    if(Math.abs(dx)<=Math.abs(dy)){return}
+    if(e.cancelable)e.preventDefault();
+    if(Math.abs(dx)<10)return;
+    touch.on=true;
+  }
   if(e.cancelable)e.preventDefault(); // 아이폰이 가로 동작을 가져가지 않게 한다
-  if(Math.abs(dx)<45)return;
-  touch=null;const next=TABS[TABS.indexOf(view)+(dx<0?1:-1)];
-  if(next){document.activeElement?.blur();show(next);window.scrollTo(0,0)}},{passive:false});
-document.addEventListener("touchend",()=>touch=null);
-document.addEventListener("touchcancel",()=>touch=null);
+  touch.dx=dx;
+  const end=!TABS[TABS.indexOf(view)+(dx<0?1:-1)];
+  $(view).style.transform=`translateX(${end?dx*.25:dx}px)`;
+},{passive:false});
+async function release(cancelled,time){
+  const g=touch;touch=null;if(!g||!g.on)return;
+  const node=$(view),w=node.offsetWidth,dir=g.dx<0?1:-1,next=TABS[TABS.indexOf(view)+dir];
+  const at=next?g.dx:g.dx*.25,flick=Math.abs(g.dx)>30&&time-g.at<250;
+  sliding=true;node.style.transform="";
+  try{
+    if(cancelled||!next||!(flick||Math.abs(g.dx)>w*.25)){await slide(node,at,0,200);return}
+    await slide(node,at,-dir*w,140);
+    document.activeElement?.blur();show(next);window.scrollTo(0,0);
+    await slide($(next),dir*w,0,240);
+  }finally{sliding=false}
+}
+document.addEventListener("touchend",e=>release(false,e.timeStamp));
+document.addEventListener("touchcancel",e=>release(true,e.timeStamp));
 
-$("ver").textContent="앱 버전 7";
+$("ver").textContent="앱 버전 8";
 load();show("day");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
