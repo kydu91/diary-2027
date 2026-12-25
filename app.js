@@ -146,6 +146,17 @@ $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;
   $("file").value=""};
 window.addEventListener("storage",e=>{if(e.key===STORE){load();render()}});
 
+// 좌우로 밀어서 탭 이동. 지금 입력 중인 칸에서 시작한 동작은 커서 이동으로 남겨둔다
+const TABS=["day","month","find","set"];
+let touch=null;
+document.addEventListener("touchstart",e=>{const t=e.touches[0];
+  touch=e.touches.length===1&&!(e.target.matches("input,textarea")&&e.target===document.activeElement)?{x:t.clientX,y:t.clientY,at:Date.now()}:null},{passive:true});
+document.addEventListener("touchcancel",()=>touch=null);
+document.addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y,quick=Date.now()-touch.at<700;touch=null;
+  if(!quick||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.7)return;
+  const next=TABS[TABS.indexOf(view)+(dx<0?1:-1)];
+  if(next){document.activeElement?.blur();show(next);window.scrollTo(0,0)}});
+
 load();show("day");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
