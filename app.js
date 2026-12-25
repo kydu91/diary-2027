@@ -154,7 +154,7 @@ document.addEventListener("touchstart",e=>{const t=e.touches[0];
 document.addEventListener("touchcancel",()=>touch=null);
 document.addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y,quick=Date.now()-touch.at<700;touch=null;
   if(!quick||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.7)return;
-  const next=TABS[TABS.indexOf(view)+(dx<0?1:-1)];
+  const next=TABS[TABS.indexOf(view)+(dx<0?-1:1)];
   if(next){document.activeElement?.blur();show(next);window.scrollTo(0,0)}});
 
 load();show("day");
