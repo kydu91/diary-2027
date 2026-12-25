@@ -12,7 +12,7 @@ const obj=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
 const arr=a=>Array.isArray(a)?a:[];
 const cleanDay=o=>({note:typeof obj(o).note==="string"?o.note:"",mood:Number.isInteger(obj(o).mood)?o.mood:-1,items:arr(obj(o).items).filter(i=>i&&i.tx).map(i=>({...i})),habits:arr(obj(o).habits).slice()});
 const clean=o=>{o=obj(o);return{days:Object.fromEntries(Object.entries(obj(o.days)).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).map(([k,v])=>[k,cleanDay(v)])),
-  months:{...obj(o.months)},habits:arr(o.habits).filter(h=>h&&h.name),ddays:arr(o.ddays).filter(d=>d&&d.name&&/^\d{4}-\d\d-\d\d$/.test(d.date)),backup:o.backup||""}};
+  months:{...obj(o.months)},weeks:{...obj(o.weeks)},habits:arr(o.habits).filter(h=>h&&h.name),ddays:arr(o.ddays).filter(d=>d&&d.name&&/^\d{4}-\d\d-\d\d$/.test(d.date)),backup:o.backup||""}};
 
 const status=t=>{$("status").textContent=t};
 let data=clean({}),broken=false;
@@ -37,7 +37,13 @@ const dleft=(date,from)=>Math.round((parse(date)-parse(from))/864e5);
 const dlabel=n=>n===0?"D-DAY":n>0?"D-"+n:"D+"+(-n);
 const yesterdayTodos=()=>{const d=parse(cur);d.setDate(d.getDate()-1);const k=key(d);return[k,day(k).items.filter(i=>i.k==="todo"&&!i.done)]};
 
+const weekStart=k=>{const d=parse(k);d.setDate(d.getDate()-d.getDay());return d};
+const md=d=>(d.getMonth()+1)+"/"+d.getDate();
+
 function renderDay(){
+  const sun=weekStart(cur),sat=new Date(sun.getFullYear(),sun.getMonth(),sun.getDate()+6);
+  $("wTitle").textContent=`이번 주 목표 (${md(sun)} ~ ${md(sat)})`;
+  $("wGoal").value=data.weeks[key(sun)]||"";
   const d=parse(cur),e=day(cur);
   $("title").textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`;
   $("hol").textContent=[d.getFullYear()!==2027?d.getFullYear()+"년":"",holiday(cur)].filter(Boolean).join(" ");
@@ -112,6 +118,7 @@ $("carry").onclick=()=>{const[k,left]=yesterdayTodos(),ids=left.map(i=>i.id);
   change(cur,e=>e.items.push(...left));change(k,e=>e.items=e.items.filter(i=>!ids.includes(i.id)));renderDay()};
 $("note").oninput=()=>change(cur,e=>e.note=$("note").value);
 $("goal").oninput=()=>{data.months[cur.slice(0,7)]=$("goal").value;save()};
+$("wGoal").oninput=()=>{data.weeks[key(weekStart(cur))]=$("wGoal").value;save()};
 $("q").oninput=renderFind;
 $("hForm").onsubmit=ev=>{ev.preventDefault();const name=$("hName").value.trim();if(!name)return;data.habits.push({id:uid(),name});save();$("hName").value="";renderSet()};
 $("dForm").onsubmit=ev=>{ev.preventDefault();const name=$("dName").value.trim(),date=$("dDate").value;if(!name||!date){status("이름과 날짜를 모두 넣어 주세요.");return}
@@ -124,7 +131,7 @@ $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;
   try{const raw=JSON.parse(await f.text());if(!raw||!raw.days)throw 0;const x=clean(raw);
     // 합치기: 같은 날짜는 백업 쪽을 쓰고, 나머지는 그대로 둔다
     const join=(a,b)=>[...new Map([...a,...b].map(i=>[i.id,i])).values()];
-    data={days:{...data.days,...x.days},months:{...data.months,...x.months},habits:join(data.habits,x.habits),ddays:join(data.ddays,x.ddays),backup:data.backup};
+    data={days:{...data.days,...x.days},months:{...data.months,...x.months},weeks:{...data.weeks,...x.weeks},habits:join(data.habits,x.habits),ddays:join(data.ddays,x.ddays),backup:data.backup};
     broken=false;save();status("백업을 불러왔어요.");render()}
   catch(e){status("다이어리 백업 파일이 아니에요.")}
   $("file").value=""};
