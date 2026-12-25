@@ -54,6 +54,12 @@ textarea{min-height:160px;resize:vertical}
 .grid .more{color:var(--sub)}
 .sun{color:var(--red)}.sat{color:var(--blue)}
 .hit{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
+#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;white-space:nowrap;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px}
+#undo button{color:var(--ink)}
+:root[data-size="l"] body{font-size:18px}:root[data-size="xl"] body{font-size:20px}
+:root[data-size="l"] .grid small{font-size:12px}:root[data-size="xl"] .grid small{font-size:13px}
+:root[data-size="l"] .sub,:root[data-size="l"] li time{font-size:15px}:root[data-size="xl"] .sub,:root[data-size="xl"] li time{font-size:17px}
+:root[data-size="l"] input,:root[data-size="l"] textarea{font-size:18px}:root[data-size="xl"] input,:root[data-size="xl"] textarea{font-size:20px}
 [hidden]{display:none!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 #ddays span{background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px}
@@ -86,10 +92,13 @@ textarea{min-height:160px;resize:vertical}
 </section>
 
 <section id="month" hidden>
+<button type="button" id="remind" style="width:100%;margin-bottom:10px;color:var(--red)" hidden></button>
 <h2 id="todayLine" style="margin-top:0;color:var(--ink);font-size:18px"></h2>
 <div class="row" style="margin-bottom:10px"><button id="mPrev" aria-label="이전 달">‹</button><h1 class="grow" id="mTitle" style="text-align:center"></h1><button id="mNext" aria-label="다음 달">›</button></div>
 <div class="grid" id="cal"></div>
-<h2>오늘 할 일</h2><ul id="todayList"></ul>
+<h2>오늘 할 일</h2>
+<form id="tAdd" class="row"><input id="tQuick" class="grow" placeholder="오늘 할 일 쓰고 엔터" autocomplete="off" enterkeyhint="send" maxlength="200"><button>추가</button></form>
+<ul id="todayList"></ul>
 <button type="button" id="goToday" style="margin-top:8px;width:100%">오늘 기록하기</button>
 <h2>이번 달 목표</h2><textarea id="goal" placeholder="이번 달에 꼭 하고 싶은 것"></textarea>
 <h2>주간 목표 (월~일)</h2><div id="weeks"></div>
@@ -112,6 +121,8 @@ textarea{min-height:160px;resize:vertical}
 <h2>D-day</h2>
 <form id="dForm"><input id="dName" placeholder="예: 여행, 시험, 기념일" maxlength="30"><div class="row" style="margin-top:6px"><input id="dDate" type="date" class="grow"><button>추가</button></div></form>
 <ul id="dList"></ul>
+<h2>글자 크기</h2>
+<div class="row" id="sizes"><button type="button" data-v="">보통</button><button type="button" data-v="l">크게</button><button type="button" data-v="xl">아주 크게</button></div>
 <h2>백업</h2>
 <p class="sub">기록은 이 폰에만 저장돼요. 가끔 백업 파일을 내려받아 두세요.</p>
 <div class="row"><button type="button" id="export">백업 내려받기</button><button type="button" id="import">백업 불러오기</button><input type="file" id="file" accept=".json,application/json" hidden></div>
@@ -119,6 +130,7 @@ textarea{min-height:160px;resize:vertical}
 <p class="sub" id="ver"></p>
 </section>
 </main>
+<div id="undo" role="status" hidden><span>삭제했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <script src="app.js"></script>
 </body>
 </html>

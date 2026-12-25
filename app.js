@@ -12,7 +12,7 @@ const obj=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
 const arr=a=>Array.isArray(a)?a:[];
 const cleanDay=o=>({note:typeof obj(o).note==="string"?o.note:"",mood:Number.isInteger(obj(o).mood)?o.mood:-1,items:arr(obj(o).items).filter(i=>i&&i.tx).map(i=>({...i})),habits:arr(obj(o).habits).slice(),rdone:arr(obj(o).rdone).slice(),rskip:arr(obj(o).rskip).slice()});
 const clean=o=>{o=obj(o);return{days:Object.fromEntries(Object.entries(obj(o.days)).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).map(([k,v])=>[k,cleanDay(v)])),
-  months:{...obj(o.months)},weeks:mondayKeys(obj(o.weeks)),habits:arr(o.habits).filter(h=>h&&h.name),repeats:arr(o.repeats).filter(r=>r&&r.tx&&["daily","weekly","monthly"].includes(r.cycle)&&/^\d{4}-\d\d-\d\d$/.test(r.from)),ddays:arr(o.ddays).filter(d=>d&&d.name&&/^\d{4}-\d\d-\d\d$/.test(d.date)),backup:o.backup||""}};
+  months:{...obj(o.months)},weeks:mondayKeys(obj(o.weeks)),habits:arr(o.habits).filter(h=>h&&h.name),repeats:arr(o.repeats).filter(r=>r&&r.tx&&["daily","weekly","monthly"].includes(r.cycle)&&/^\d{4}-\d\d-\d\d$/.test(r.from)),ddays:arr(o.ddays).filter(d=>d&&d.name&&/^\d{4}-\d\d-\d\d$/.test(d.date)),backup:o.backup||"",since:o.since||"",size:["l","xl"].includes(o.size)?o.size:""}};
 
 // 예전에 일요일 기준으로 저장한 주간 목표는 다음 날(월요일)로 옮긴다
 const mondayKeys=w=>{const out={};for(const[k,v] of Object.entries(w)){const d=parse(k);if(d.getDay()===0)d.setDate(d.getDate()+1);const m=key(d);if(!out[m]||k===m)out[m]=v}return out};
@@ -23,6 +23,7 @@ function load(){
   catch(e){broken=true;status("저장된 기록을 읽지 못했어요. 덮어쓰지 않도록 저장을 멈췄어요.")}
 }
 function save(){
+  hideUndo(); // 다른 걸 바꾸면 되돌리기는 닫는다
   if(broken)return;
   try{localStorage.setItem(STORE,JSON.stringify(data))}
   catch(e){status("저장하지 못했어요. 저장 공간이나 브라우저 설정을 확인해 주세요.")}
@@ -34,7 +35,12 @@ const has=e=>e.note||e.mood>=0||e.items.length||e.habits.length||e.rdone.length;
 let cur=now(),view="month",kind="todo";
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 function delBtn(fn){const b=el("button","×");b.type="button";b.setAttribute("aria-label","삭제");
-  b.onclick=()=>{if(b.textContent==="×"){b.textContent="삭제?";setTimeout(()=>b.textContent="×",3000);return}fn();render()};return b}
+  b.onclick=()=>{const before=JSON.parse(JSON.stringify(data));fn();render();offerUndo(before)};return b}
+let undoTimer,undoFrom=null;
+function hideUndo(){clearTimeout(undoTimer);undoFrom=null;$("undo").hidden=true}
+function offerUndo(before){undoFrom=before;$("undo").hidden=false;undoTimer=setTimeout(hideUndo,6000)}
+$("undoBtn").onclick=()=>{if(!undoFrom)return;data=clean(undoFrom);save();render()};
+const applySize=()=>{document.documentElement.dataset.size=data.size;for(const b of $("sizes").children)b.setAttribute("aria-pressed",b.dataset.v===data.size)};
 const dleft=(date,from)=>Math.round((parse(date)-parse(from))/864e5);
 const dlabel=n=>n===0?"D-DAY":n>0?"D-"+n:"D+"+(-n);
 // 최근 7일 동안 못 끝낸 할 일 (반복 일정은 제외)
@@ -44,6 +50,7 @@ const repeatsOn=(r,k)=>k>=r.from&&(!r.until||k<=r.until)&&(r.cycle==="daily"||(r
 const timeOf=t=>{const m=/^\s*(오전|오후)?\s*(\d{1,2})(?::(\d\d)|시(?!간)\s*(?:(\d{1,2})분|(반))?)(?=\s|$)/.exec(t);if(!m)return null;
   let h=+m[2];const min=+(m[3]||m[4]||(m[5]?30:0));if(h>23||min>59)return null;
   if(m[1]==="오후"&&h<12)h+=12;else if(m[1]==="오전"&&h===12)h=0;else if(!m[1]&&h>=1&&h<=7&&m[2].length===1)h+=12;return h*60+min};
+const noTime=t=>timeOf(t)===null?t:t.replace(/^\s*(오전|오후)?\s*\d{1,2}(:\d\d|시\s*(\d{1,2}분|반)?)(에)?\s*/,"")||t;
 function itemsFor(k){
   const e=day(k),list=[...e.items,...data.repeats.filter(r=>repeatsOn(r,k)&&!e.rskip.includes(r.id)).map(r=>({id:r.id,k:"todo",tx:r.tx,done:e.rdone.includes(r.id),rep:true}))];
   const rank=i=>i.k!=="todo"?1e5:timeOf(i.tx)??1e4;
@@ -95,6 +102,9 @@ function renderDay(){
 function renderMonth(){
   const today=now(),td=parse(today);
   $("todayLine").textContent=`오늘 ${td.getMonth()+1}월 ${td.getDate()}일 ${"일월화수목금토"[td.getDay()]}요일`+(holiday(today)?" · "+holiday(today):"");
+  const last=data.backup||data.since,old=last?dleft(today,last):0;
+  $("remind").hidden=!(old>30&&Object.keys(data.days).length);
+  $("remind").textContent=`${data.backup?"백업한 지":"백업 없이"} ${old}일 지났어요. 눌러서 백업하기`;
   const mine=itemsFor(today).filter(i=>i.k==="todo");
   $("todayList").replaceChildren(...mine.map(it=>row(today,it)));
   if(!mine.length)$("todayList").append(el("li","오늘 할 일이 없어요.","sub"));
@@ -109,13 +119,12 @@ function renderMonth(){
     b.append(el("span",n,h||w===0?"sun":w===6?"sat":""));
     // 공휴일 이름, D-day, 할 일 순서로 3줄까지 보여준다
     const plans=[...(h?[[h,"ev hd"]]:[]),...data.ddays.filter(x=>x.date===k).map(x=>[x.name,"ev dd"]),
-      ...itemsFor(k).filter(i=>i.k==="todo").map(i=>[i.tx,i.done?"ev done":"ev"])];
+      ...itemsFor(k).filter(i=>i.k==="todo").map(i=>[noTime(i.tx),i.done?"ev done":"ev"])];
     const shown=plans.length>3?2:plans.length;
     for(const[text,cls] of plans.slice(0,shown))b.append(el("small",text,cls));
     if(plans.length>shown)b.append(el("small","+"+(plans.length-shown),"more"));
     if(!plans.length&&has(e))b.append(el("small","•","more"));
-    b.setAttribute("aria-label",[`${m+1}월 ${n}일`,...plans.map(p=>p[0])].join(", "));b.title=h;
-    b.onclick=()=>{cur=k;show("day")};cells.push(b)}
+    b.setAttribute("aria-label",[`${m+1}월 ${n}일`,...plans.map(p=>p[0])].join(", "));b.title=itemsFor(k).map(i=>i.tx).join(", ");    b.onclick=()=>{cur=k;show("day")};cells.push(b)}
   $("cal").replaceChildren(...cells);
   $("goal").value=data.months[mk]||"";
   const rows=[];
@@ -189,6 +198,10 @@ $("export").onclick=async()=>{
   const a=el("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);done()};
 $("rForm").onsubmit=ev=>{ev.preventDefault();const tx=$("rText").value.trim(),from=$("rDate").value;if(!tx||!from){status("내용과 시작 날짜를 넣어 주세요.");return}
   data.repeats.push({id:uid(),tx,cycle:$("rCycle").value,from});save();$("rText").value="";status("");renderSet()};
+$("tAdd").onsubmit=ev=>{ev.preventDefault();const tx=$("tQuick").value.trim();if(!tx)return;
+  change(now(),e=>e.items.push({id:uid(),k:"todo",tx,at:"",done:false}));$("tQuick").value="";renderMonth()};
+$("remind").onclick=()=>show("set");
+for(const b of $("sizes").children)b.onclick=()=>{data.size=b.dataset.v;save();applySize()};
 $("goToday").onclick=()=>{cur=now();show("day")};
 // 자정이 지났거나 10분 넘게 나갔다 돌아오면 오늘 화면으로
 let seen=now(),left=0;
@@ -199,7 +212,7 @@ $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;
   try{const raw=JSON.parse(await f.text());if(!raw||!raw.days)throw 0;const x=clean(raw);
     // 합치기: 같은 날짜는 백업 쪽을 쓰고, 나머지는 그대로 둔다
     const join=(a,b)=>[...new Map([...a,...b].map(i=>[i.id,i])).values()];
-    data={days:{...data.days,...x.days},months:{...data.months,...x.months},weeks:{...data.weeks,...x.weeks},habits:join(data.habits,x.habits),repeats:join(data.repeats,x.repeats),ddays:join(data.ddays,x.ddays),backup:data.backup};
+    data={days:{...data.days,...x.days},months:{...data.months,...x.months},weeks:{...data.weeks,...x.weeks},habits:join(data.habits,x.habits),repeats:join(data.repeats,x.repeats),ddays:join(data.ddays,x.ddays),backup:data.backup,since:data.since,size:data.size};applySize();
     broken=false;save();status("백업을 불러왔어요.");render()}
   catch(e){status("다이어리 백업 파일이 아니에요.")}
   $("file").value=""};
@@ -242,8 +255,8 @@ async function release(cancelled,time){
 document.addEventListener("touchend",e=>release(false,e.timeStamp));
 document.addEventListener("touchcancel",e=>release(true,e.timeStamp));
 
-$("ver").textContent="앱 버전 11";
-load();show("month");
+$("ver").textContent="앱 버전 12";
+load();if(!data.since){data.since=now();save()}applySize();show("month");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
