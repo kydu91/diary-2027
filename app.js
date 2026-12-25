@@ -12,8 +12,10 @@ const obj=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
 const arr=a=>Array.isArray(a)?a:[];
 const cleanDay=o=>({note:typeof obj(o).note==="string"?o.note:"",mood:Number.isInteger(obj(o).mood)?o.mood:-1,items:arr(obj(o).items).filter(i=>i&&i.tx).map(i=>({...i})),habits:arr(obj(o).habits).slice()});
 const clean=o=>{o=obj(o);return{days:Object.fromEntries(Object.entries(obj(o.days)).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).map(([k,v])=>[k,cleanDay(v)])),
-  months:{...obj(o.months)},weeks:{...obj(o.weeks)},habits:arr(o.habits).filter(h=>h&&h.name),ddays:arr(o.ddays).filter(d=>d&&d.name&&/^\d{4}-\d\d-\d\d$/.test(d.date)),backup:o.backup||""}};
+  months:{...obj(o.months)},weeks:mondayKeys(obj(o.weeks)),habits:arr(o.habits).filter(h=>h&&h.name),ddays:arr(o.ddays).filter(d=>d&&d.name&&/^\d{4}-\d\d-\d\d$/.test(d.date)),backup:o.backup||""}};
 
+// 예전에 일요일 기준으로 저장한 주간 목표는 다음 날(월요일)로 옮긴다
+const mondayKeys=w=>{const out={};for(const[k,v] of Object.entries(w)){const d=parse(k);if(d.getDay()===0)d.setDate(d.getDate()+1);const m=key(d);if(!out[m]||k===m)out[m]=v}return out};
 const status=t=>{$("status").textContent=t};
 let data=clean({}),broken=false;
 function load(){
@@ -37,13 +39,13 @@ const dleft=(date,from)=>Math.round((parse(date)-parse(from))/864e5);
 const dlabel=n=>n===0?"D-DAY":n>0?"D-"+n:"D+"+(-n);
 const yesterdayTodos=()=>{const d=parse(cur);d.setDate(d.getDate()-1);const k=key(d);return[k,day(k).items.filter(i=>i.k==="todo"&&!i.done)]};
 
-const weekStart=k=>{const d=parse(k);d.setDate(d.getDate()-d.getDay());return d};
+const weekStart=k=>{const d=parse(k);d.setDate(d.getDate()-(d.getDay()+6)%7);return d}; // 월요일 시작
 const md=d=>(d.getMonth()+1)+"/"+d.getDate();
 
 function renderDay(){
-  const sun=weekStart(cur),sat=new Date(sun.getFullYear(),sun.getMonth(),sun.getDate()+6);
-  $("wTitle").textContent=`이번 주 목표 (${md(sun)} ~ ${md(sat)})`;
-  $("wGoal").value=data.weeks[key(sun)]||"";
+  const mon=weekStart(cur),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+  $("wTitle").textContent=`이번 주 목표 (${md(mon)} ~ ${md(sun)})`;
+  $("wGoal").value=data.weeks[key(mon)]||"";
   const d=parse(cur),e=day(cur);
   $("title").textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`;
   $("hol").textContent=[d.getFullYear()!==2027?d.getFullYear()+"년":"",holiday(cur)].filter(Boolean).join(" ");
