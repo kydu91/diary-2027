@@ -79,6 +79,13 @@ function renderMonth(){
     b.onclick=()=>{cur=k;show("day")};cells.push(b)}
   $("cal").replaceChildren(...cells);
   $("goal").value=data.months[mk]||"";
+  const rows=[];
+  for(let w=weekStart(key(new Date(y,m,1)));w<=new Date(y,m,len);w=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7)){
+    const k=key(w),end=new Date(w.getFullYear(),w.getMonth(),w.getDate()+6);
+    const label=el("label",`${md(w)} ~ ${md(end)}`),box=el("textarea");
+    box.id="w"+k;label.htmlFor=box.id;box.value=data.weeks[k]||"";box.oninput=()=>{data.weeks[k]=box.value;save()};
+    rows.push(label,box)}
+  $("weeks").replaceChildren(...rows);
   const es=keys.map(day),todos=es.flatMap(e=>e.items.filter(i=>i.k==="todo"));
   const lines=[`기록한 날 ${es.filter(has).length} / ${len}일`,`할 일 완료 ${todos.filter(i=>i.done).length} / ${todos.length}개`];
   const moods=MOODS.map((x,i)=>[x,es.filter(e=>e.mood===i).length]).filter(a=>a[1]);

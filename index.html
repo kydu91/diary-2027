@@ -51,6 +51,7 @@ textarea{min-height:160px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 #ddays span{background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px}
 #goal,#wGoal{min-height:90px}
+#weeks label{display:block;font-size:13px;color:var(--sub);margin-top:8px}#weeks textarea{min-height:64px}
 </style>
 </head>
 <body>
@@ -81,6 +82,7 @@ textarea{min-height:160px;resize:vertical}
 <div class="row" style="margin-bottom:10px"><button id="mPrev" aria-label="이전 달">‹</button><h1 class="grow" id="mTitle" style="text-align:center"></h1><button id="mNext" aria-label="다음 달">›</button></div>
 <div class="grid" id="cal"></div>
 <h2>이번 달 목표</h2><textarea id="goal" placeholder="이번 달에 꼭 하고 싶은 것"></textarea>
+<h2>주간 목표 (월~일)</h2><div id="weeks"></div>
 <h2>이번 달 돌아보기</h2><div id="stats"></div>
 <p class="sub">• 기록 있음 · 빨간 날짜는 공휴일. 날짜를 누르면 그날로 가요.</p>
 </section>
