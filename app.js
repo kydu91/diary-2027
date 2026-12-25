@@ -31,7 +31,7 @@ const day=k=>data.days[k]||cleanDay();
 function change(k,fn){const e=cleanDay(data.days[k]);fn(e);data.days[k]=e;save()}
 const has=e=>e.note||e.mood>=0||e.items.length||e.habits.length;
 
-let cur=now().startsWith("2027")?now():"2027-01-01",view="day",kind="log";
+let cur=now().startsWith("2027")?now():"2027-01-01",view="day",kind="todo";
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 function delBtn(fn){const b=el("button","×");b.type="button";b.setAttribute("aria-label","삭제");
   b.onclick=()=>{if(b.textContent==="×"){b.textContent="삭제?";setTimeout(()=>b.textContent="×",3000);return}fn();render()};return b}
@@ -190,7 +190,7 @@ async function release(cancelled,time){
 document.addEventListener("touchend",e=>release(false,e.timeStamp));
 document.addEventListener("touchcancel",e=>release(true,e.timeStamp));
 
-$("ver").textContent="앱 버전 9";
+$("ver").textContent="앱 버전 10";
 load();show("day");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
