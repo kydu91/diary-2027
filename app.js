@@ -74,8 +74,15 @@ function renderMonth(){
   for(let n=1;n<=len;n++){
     const k=key(new Date(y,m,n)),w=parse(k).getDay(),e=day(k),h=holiday(k);keys.push(k);
     const b=el("button",null,k===now()?"today":"");
-    b.append(el("span",n,h||w===0?"sun":w===6?"sat":""),el("small",e.mood>=0?MOODS[e.mood]:has(e)?"•":""));
-    b.setAttribute("aria-label",`${m+1}월 ${n}일 ${h}`);b.title=h;
+    b.append(el("span",n,h||w===0?"sun":w===6?"sat":""));
+    // 공휴일 이름, D-day, 할 일 순서로 3줄까지 보여준다
+    const plans=[...(h?[[h,"ev hd"]]:[]),...data.ddays.filter(x=>x.date===k).map(x=>[x.name,"ev dd"]),
+      ...e.items.filter(i=>i.k==="todo").map(i=>[i.tx,i.done?"ev done":"ev"])];
+    const shown=plans.length>3?2:plans.length;
+    for(const[text,cls] of plans.slice(0,shown))b.append(el("small",text,cls));
+    if(plans.length>shown)b.append(el("small","+"+(plans.length-shown),"more"));
+    if(!plans.length&&has(e))b.append(el("small","•","more"));
+    b.setAttribute("aria-label",[`${m+1}월 ${n}일`,...plans.map(p=>p[0])].join(", "));b.title=h;
     b.onclick=()=>{cur=k;show("day")};cells.push(b)}
   $("cal").replaceChildren(...cells);
   $("goal").value=data.months[mk]||"";
@@ -183,7 +190,7 @@ async function release(cancelled,time){
 document.addEventListener("touchend",e=>release(false,e.timeStamp));
 document.addEventListener("touchcancel",e=>release(true,e.timeStamp));
 
-$("ver").textContent="앱 버전 8";
+$("ver").textContent="앱 버전 9";
 load();show("day");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});

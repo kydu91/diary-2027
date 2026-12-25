@@ -42,9 +42,14 @@ li input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;accent-color:var(-
 #moods button{flex:1;font-size:22px;padding:4px}
 textarea{min-height:160px;resize:vertical}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
-.grid button{padding:4px 0;min-height:54px;line-height:1.3;font-variant-numeric:tabular-nums}
+.grid button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-width:0;padding:3px 2px;min-height:82px;line-height:1.3;font-variant-numeric:tabular-nums}
 .grid button.today{border:2px solid var(--accent)}
-.grid small{display:block;font-size:11px;min-height:15px}
+.grid small{display:block;font-size:10px;line-height:1.35;white-space:nowrap;overflow:hidden}
+.grid .ev{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:3px;text-align:left;padding:0 2px;color:var(--ink)}
+.grid .hd{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.grid .dd{background:var(--accent);color:var(--paper)}
+.grid .done{text-decoration:line-through;color:var(--sub)}
+.grid .more{color:var(--sub)}
 .sun{color:var(--red)}.sat{color:var(--blue)}
 .hit{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
 [hidden]{display:none!important}
@@ -84,7 +89,7 @@ textarea{min-height:160px;resize:vertical}
 <h2>이번 달 목표</h2><textarea id="goal" placeholder="이번 달에 꼭 하고 싶은 것"></textarea>
 <h2>주간 목표 (월~일)</h2><div id="weeks"></div>
 <h2>이번 달 돌아보기</h2><div id="stats"></div>
-<p class="sub">• 기록 있음 · 빨간 날짜는 공휴일. 날짜를 누르면 그날로 가요.</p>
+<p class="sub">날짜를 누르면 그날로 가요. 거기서 <b>할 일</b>로 적으면 달력에 일정이 나타나요.</p>
 </section>
 
 <section id="find" hidden>
