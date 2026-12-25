@@ -156,12 +156,12 @@ document.addEventListener("touchmove",e=>{if(!touch)return;const t=e.touches[0],
   if(Math.abs(dx)<=Math.abs(dy))return;
   if(e.cancelable)e.preventDefault(); // 아이폰이 가로 동작을 가져가지 않게 한다
   if(Math.abs(dx)<45)return;
-  touch=null;const next=TABS[TABS.indexOf(view)+(dx<0?-1:1)];
+  touch=null;const next=TABS[TABS.indexOf(view)+(dx<0?1:-1)];
   if(next){document.activeElement?.blur();show(next);window.scrollTo(0,0)}},{passive:false});
 document.addEventListener("touchend",()=>touch=null);
 document.addEventListener("touchcancel",()=>touch=null);
 
-$("ver").textContent="앱 버전 6";
+$("ver").textContent="앱 버전 7";
 load();show("day");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
