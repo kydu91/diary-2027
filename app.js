@@ -45,6 +45,8 @@ function change(k,fn){const e=cleanDay(data.days[k]);fn(e);data.days[k]=e;save()
 const has=e=>e.note||e.mood>=0||e.items.length||e.habits.length||e.rdone.length;
 
 let cur=now(),view="month",kind="todo",shown=now().slice(0,7);
+// 달력 아래 목록이 보여주는 날짜
+const picked=()=>cur.startsWith(shown)?cur:now().startsWith(shown)?now():shown+"-01";
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 function delBtn(fn){const b=el("button","×");b.type="button";b.setAttribute("aria-label","삭제");
   b.onclick=()=>{const before=JSON.parse(JSON.stringify(data));fn();render();offerUndo(before)};return b}
@@ -57,7 +59,9 @@ const dleft=(date,from)=>Math.round((parse(date)-parse(from))/864e5);
 const dlabel=n=>n===0?"D-DAY":n>0?"D-"+n:"D+"+(-n);
 // 최근 7일 동안 못 끝낸 할 일 (반복 일정은 제외)
 const leftovers=()=>{const out=[];for(let i=7;i>0;i--){const d=parse(cur);d.setDate(d.getDate()-i);const k=key(d);for(const it of day(k).items)if(it.k==="todo"&&!it.done)out.push([k,it])}return out};
-const repeatsOn=(r,k)=>k>=r.from&&(!r.until||k<=r.until)&&(r.cycle==="daily"||(r.cycle==="weekly"?parse(k).getDay()===parse(r.from).getDay():+k.slice(8)===Math.min(+r.from.slice(8),new Date(+k.slice(0,4),+k.slice(5,7),0).getDate())));
+const weekdays=r=>Array.isArray(r.days)&&r.days.length?r.days:[parse(r.from).getDay()];
+const monthDay=r=>r.dom||+r.from.slice(8);
+const repeatsOn=(r,k)=>k>=r.from&&(!r.until||k<=r.until)&&(!r.end||k<=r.end)&&(r.cycle==="daily"||(r.cycle==="weekly"?weekdays(r).includes(parse(k).getDay()):+k.slice(8)===Math.min(monthDay(r),new Date(+k.slice(0,4),+k.slice(5,7),0).getDate())));
 // "3시 치과", "오전 9:30 회의"처럼 앞에 쓴 시각. 오전/오후가 없는 1~7시는 오후로 본다
 const timeOf=t=>{const m=/^\s*(오전|오후)?\s*(\d{1,2})(?::(\d\d)|시(?!간)\s*(?:(\d{1,2})분|(반))?)(?=\s|$|에|까지|부터|쯤)/.exec(t);if(!m)return null;
   let h=+m[2];const min=+(m[3]||m[4]||(m[5]?30:0));if(h>23||min>59)return null;
@@ -111,6 +115,15 @@ const md=d=>(d.getMonth()+1)+"/"+d.getDate();
 // cur까지 이어진 날 수. 그날을 아직 안 했으면 전날까지를 센다
 function streak(id,from){const d=parse(from),did=()=>day(key(d)).habits.includes(id);if(!did())d.setDate(d.getDate()-1);
   let n=0;while(did()){n++;d.setDate(d.getDate()-1)}return n}
+function renderPast(){
+  const base=parse(cur),out=[];
+  for(const[label,back] of [["지난달 오늘",1],["작년 오늘",12]]){
+    const d=new Date(base.getFullYear(),base.getMonth()-back,base.getDate());if(d.getDate()!==base.getDate())continue;
+    const k=key(d),e=day(k),lines=[...e.items.map(i=>i.tx),e.note.split("\n")[0]].filter(Boolean);
+    if(!lines.length&&e.mood<0)continue;
+    const b=el("button",`${label} ${e.mood>=0?MOODS[e.mood]:""} ${lines.slice(0,3).join(" · ")}`,"hit");b.type="button";b.onclick=()=>{cur=k;render();window.scrollTo(0,0)};out.push(b)}
+  $("past").replaceChildren(...out);
+}
 function renderDay(){
   const mon=weekStart(cur),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
   $("wTitle").textContent=`이번 주 목표 (${md(mon)} ~ ${md(sun)})`;
@@ -118,7 +131,7 @@ function renderDay(){
   const d=parse(cur),e=day(cur);
   $("title").textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`;
   $("hol").textContent=[d.getFullYear()!==2027?d.getFullYear()+"년":"",holiday(cur)].filter(Boolean).join(" ");
-  $("ddays").replaceChildren(...data.ddays.filter(x=>x.date>=cur).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3).map(x=>el("span",`${x.name} ${dlabel(dleft(x.date,cur))}`)));
+  $("ddays").replaceChildren(...data.ddays.filter(x=>x.date>=cur||x.keep).sort((a,b)=>Math.abs(dleft(a.date,cur))-Math.abs(dleft(b.date,cur))).slice(0,5).map(x=>el("span",`${x.name} ${dlabel(dleft(x.date,cur))}`)));
   const list=itemsFor(cur);
   $("items").replaceChildren(...list.map(it=>row(cur,it)));
   if(!list.length)$("items").append(el("li","아직 기록이 없어요.","sub"));
@@ -129,6 +142,7 @@ function renderDay(){
   if(!data.habits.length)$("habits").append(el("span","설정에서 습관을 추가해 보세요.","sub"));
   [...$("moods").children].forEach((b,i)=>b.setAttribute("aria-pressed",e.mood===i));
   $("note").value=e.note;
+  renderPast();
 }
 function renderMonth(){
   const today=now(),td=parse(today);
@@ -136,9 +150,11 @@ function renderMonth(){
   const last=data.backup||data.since,old=last?dleft(today,last):0;
   $("remind").hidden=!(old>30&&Object.keys(data.days).length);
   $("remind").textContent=`${data.backup?"백업한 지":"백업 없이"} ${old}일 지났어요. 눌러서 백업하기`;
-  const mine=itemsFor(today).filter(i=>i.k==="todo");
-  $("todayList").replaceChildren(...mine.map(it=>row(today,it)));
-  if(!mine.length)$("todayList").append(el("li","오늘 할 일이 없어요.","sub"));
+  const sel=picked(),sd=parse(sel),name=sel===today?"오늘":`${sd.getMonth()+1}월 ${sd.getDate()}일`;
+  $("pickTitle").textContent=`${name} 할 일`;$("tQuick").placeholder=`${name} 할 일 쓰고 엔터`;$("goToday").textContent=`${name} 기록하기`;
+  const mine=itemsFor(sel).filter(i=>i.k==="todo");
+  $("todayList").replaceChildren(...mine.map(it=>row(sel,it)));
+  if(!mine.length)$("todayList").append(el("li","할 일이 없어요.","sub"));
   const d=parse(shown+"-01"),y=d.getFullYear(),m=d.getMonth(),mk=shown,len=new Date(y,m+1,0).getDate();
   $("mTitle").textContent=`${y}년 ${m+1}월`;
   const cells=[..."일월화수목금토"].map((w,i)=>el("div",w,"sub "+(i===0?"sun":i===6?"sat":"")));
@@ -146,7 +162,7 @@ function renderMonth(){
   const keys=[];
   for(let n=1;n<=len;n++){
     const k=key(new Date(y,m,n)),w=parse(k).getDay(),e=day(k),h=holiday(k);keys.push(k);
-    const b=el("button",null,k===now()?"today":"");
+    const b=el("button",null,(k===now()?"today ":"")+(k===picked()?"sel":""));b.type="button";
     b.append(el("span",n,h||w===0?"sun":w===6?"sat":""));
     if(e.mood>=0)b.dataset.mood=e.mood;
     // 공휴일 이름, D-day, 할 일 순서로 3줄까지 보여준다
@@ -156,7 +172,7 @@ function renderMonth(){
     for(const[text,cls] of plans.slice(0,shown))b.append(el("small",text,cls));
     if(plans.length>shown)b.append(el("small","+"+(plans.length-shown),"more"));
     if(!plans.length&&has(e))b.append(el("small","•","more"));
-    b.setAttribute("aria-label",[`${m+1}월 ${n}일`,...plans.map(p=>p[0])].join(", "));b.title=itemsFor(k).map(i=>i.tx).join(", ");    b.onclick=()=>{cur=k;show("day")};cells.push(b)}
+    b.setAttribute("aria-label",[`${m+1}월 ${n}일`,...plans.map(p=>p[0])].join(", "));b.title=itemsFor(k).map(i=>i.tx).join(", ");    b.onclick=()=>{if(k===picked()){cur=k;show("day")}else{cur=k;renderMonth()}};cells.push(b)}
   $("cal").replaceChildren(...cells);
   $("goal").value=data.months[mk]||"";
   const rows=[],first=weekStart(key(new Date(y,m,1))),openKey=key(weekStart(shown===today.slice(0,7)?today:shown+"-01"));
@@ -185,14 +201,15 @@ function renderFind(){
   $("hits").replaceChildren(...out);
   if(!out.length)$("hits").append(el("p",q?"찾는 내용이 없어요.":"찾을 단어를 입력하세요.","sub"));
 }
-const CYCLE={daily:()=>"매일",weekly:r=>"매주 "+"일월화수목금토"[parse(r.from).getDay()]+"요일",monthly:r=>"매월 "+(+r.from.slice(8))+"일"};
+const CYCLE={daily:()=>"매일",weekly:r=>"매주 "+[1,2,3,4,5,6,0].filter(n=>weekdays(r).includes(n)).map(n=>"일월화수목금토"[n]).join("·")+"요일",monthly:r=>"매월 "+monthDay(r)+"일"};
 const editing={h:null,d:null,r:null};
-const forms={h:["hForm",["hName"]],d:["dForm",["dName","dDate"]],r:["rForm",["rText","rCycle","rDate"]]};
+const forms={h:["hForm",["hName"]],d:["dForm",["dName","dDate","dKeep"]],r:["rForm",["rText","rCycle","rDate","rEnd"]]};
 function setEditing(type,item,values){
   const[form,ids]=forms[type];editing[type]=item?item.id:null;
-  $(form).querySelector("button").textContent=item?"저장":"추가";
-  if(item)ids.forEach((id,i)=>$(id).value=values[i]);
+  $(form).querySelector("button[type=submit]").textContent=item?"저장":"추가";
+  if(item)ids.forEach((id,i)=>{if($(id).type==="checkbox")$(id).checked=!!values[i];else $(id).value=values[i]});
   else{$(form).reset();if(type==="r")$("rDate").value=now()}
+  if(type==="r")showDays(item?weekdays(item):[]);
 }
 function setRow(type,item,label,values,remove){
   const li=el("li"),name=el("button",label,"tx pick");name.type="button";
@@ -201,11 +218,12 @@ function setRow(type,item,label,values,remove){
 }
 function renderSet(){
   if(!$("rDate").value)$("rDate").value=now();
-  $("rList").replaceChildren(...data.repeats.filter(r=>!r.until).map(r=>setRow("r",r,`${r.tx} · ${CYCLE[r.cycle](r)} (${r.from}부터)`,[r.tx,r.cycle,r.from],()=>{
+  showDays(pickedDays());
+  $("rList").replaceChildren(...data.repeats.filter(r=>!r.until).map(r=>setRow("r",r,`${r.tx} · ${CYCLE[r.cycle](r)} (${r.from}부터${r.end?" "+r.end+"까지":""})`,[r.tx,r.cycle,r.from,r.end||""],()=>{
     const d=parse(now());d.setDate(d.getDate()-1);r.until=key(d); // 지난 날의 기록은 남긴다
     if(r.until<r.from)data.repeats=data.repeats.filter(x=>x!==r);save()})));
   $("hList").replaceChildren(...data.habits.map(h=>setRow("h",h,h.name,[h.name],()=>{data.habits=data.habits.filter(x=>x.id!==h.id);save()})));
-  $("dList").replaceChildren(...data.ddays.map(x=>setRow("d",x,`${x.name} · ${x.date} · ${dlabel(dleft(x.date,now()))}`,[x.name,x.date],()=>{data.ddays=data.ddays.filter(y=>y.id!==x.id);save()})));
+  $("dList").replaceChildren(...data.ddays.map(x=>setRow("d",x,`${x.name} · ${x.date} · ${dlabel(dleft(x.date,now()))}`,[x.name,x.date,x.keep],()=>{data.ddays=data.ddays.filter(y=>y.id!==x.id);save()})));
   $("bk").textContent=data.backup?"마지막 백업: "+data.backup:"아직 백업한 적이 없어요.";
 }
 function render(){({day:renderDay,month:renderMonth,find:renderFind,set:renderSet})[view]()}
@@ -234,7 +252,7 @@ $("hForm").onsubmit=ev=>{ev.preventDefault();const name=$("hName").value.trim();
   const old=data.habits.find(h=>h.id===editing.h);if(old)old.name=name;else data.habits.push({id:uid(),name}); // id를 유지해 횟수를 지킨다
   save();setEditing("h",null);renderSet()};
 $("dForm").onsubmit=ev=>{ev.preventDefault();const name=$("dName").value.trim(),date=$("dDate").value;if(!name||!date){status("이름과 날짜를 모두 넣어 주세요.");return}
-  const old=data.ddays.find(x=>x.id===editing.d);if(old)Object.assign(old,{name,date});else data.ddays.push({id:uid(),name,date});
+  const old=data.ddays.find(x=>x.id===editing.d);if(old)Object.assign(old,{name,date,keep:$("dKeep").checked});else data.ddays.push({id:uid(),name,date,keep:$("dKeep").checked});
   save();setEditing("d",null);status("");renderSet()};
 $("export").onclick=async()=>{
   const name=`diary-backup-${now()}.json`,text=broken?localStorage.getItem(STORE)||"":JSON.stringify({...data,backup:now()});
@@ -244,32 +262,48 @@ $("export").onclick=async()=>{
     try{await navigator.share({files:[file]});done()}catch(e){if(e.name!=="AbortError")status("백업을 공유하지 못했어요. 다시 눌러 주세요.")}
     return}
   const a=el("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);done()};
-$("rForm").onsubmit=ev=>{ev.preventDefault();const tx=$("rText").value.trim(),cycle=$("rCycle").value,from=$("rDate").value;if(!tx||!from){status("내용과 시작 날짜를 넣어 주세요.");return}
-  const old=data.repeats.find(r=>r.id===editing.r);
-  if(!old)data.repeats.push({id:uid(),tx,cycle,from});
-  else if((old.cycle===cycle&&old.from===from)||old.from>=now())Object.assign(old,{tx,cycle,from});
-  else{ // 주기를 바꾸면 지난 날은 그대로 두고 오늘부터 새 일정으로
-    const d=parse(now());d.setDate(d.getDate()-1);old.until=key(d);data.repeats.push({id:uid(),tx,cycle,from:from>now()?from:now()})}
-  save();setEditing("r",null);status("");renderSet()};
 $("tAdd").onsubmit=ev=>{ev.preventDefault();const tx=$("tQuick").value.trim();if(!tx)return;
-  change(now(),e=>e.items.push({id:uid(),k:"todo",tx,at:"",done:false}));$("tQuick").value="";renderMonth()};
-$("remind").onclick=()=>show("set");
+  change(picked(),e=>e.items.push({id:uid(),k:"todo",tx,at:"",done:false}));$("tQuick").value="";renderMonth()};
+$("remind").onclick=async()=>{await $("export").onclick();if(view==="month")renderMonth()};
 for(const b of $("sizes").children)b.onclick=()=>{data.size=b.dataset.v;save();applySize()};
-$("goToday").onclick=()=>{cur=now();show("day")};
+const pickedDays=()=>[...$("rDays").children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>+b.dataset.d);
+function showDays(days){$("rDays").hidden=$("rCycle").value!=="weekly";for(const b of $("rDays").children)b.setAttribute("aria-pressed",days.includes(+b.dataset.d))}
+for(const b of $("rDays").children)b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");
+$("rCycle").onchange=()=>showDays(pickedDays());
+$("rForm").onsubmit=ev=>{ev.preventDefault();const tx=$("rText").value.trim(),cycle=$("rCycle").value,from=$("rDate").value,end=$("rEnd").value;
+  if(!tx||!from){status("내용과 시작 날짜를 넣어 주세요.");return}
+  if(end&&end<from){status("끝나는 날짜가 시작 날짜보다 빨라요.");return}
+  const rule={tx,cycle,from,end};
+  if(cycle==="weekly"){const days=pickedDays();rule.days=days.length?days:[parse(from).getDay()]}
+  if(cycle==="monthly")rule.dom=+from.slice(8);
+  const old=data.repeats.find(r=>r.id===editing.r);
+  const same=old&&old.cycle===cycle&&old.from===from&&(cycle!=="weekly"||[...weekdays(old)].sort().join()===[...rule.days].sort().join());
+  if(!old)data.repeats.push({id:uid(),...rule});
+  else if(same||old.from>=now())Object.assign(old,rule);
+  else{ // 주기를 바꾸면 지난 날은 그대로 두고 오늘부터 새 일정으로
+    const d=parse(now());d.setDate(d.getDate()-1);old.until=key(d);data.repeats.push({id:uid(),...rule,from:from>now()?from:now()})}
+  save();setEditing("r",null);status("");renderSet()};
+$("goToday").onclick=()=>{cur=picked();show("day")};
 // 자정이 지났거나 10분 넘게 나갔다 돌아오면 오늘 화면으로
 let seen=now(),left=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){left=Date.now();return}
   if(seen!==now()||(left&&Date.now()-left>6e5)){seen=now();cur=now();shown=cur.slice(0,7);document.activeElement?.blur();show("month")}});
 $("import").onclick=()=>$("file").click();
+let pending=null;
+const closePreview=()=>{pending=null;$("preview").hidden=true;$("file").value=""};
 $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;
-  try{const raw=JSON.parse(await f.text());if(!raw||!raw.days)throw 0;const x=clean(raw);
-    // 합치기: 지금 폰에 있는 내용은 지우지 않는다. 백업에만 있는 것을 더한다
-    const before=JSON.parse(JSON.stringify(data)),wasBroken=broken;
-    if(wasBroken)localStorage.setItem(STORE+"-broken",localStorage.getItem(STORE)||"");
-    data=merge(data,x);broken=false;document.body.classList.remove("broken");save();applySize();render();
-    status("백업을 불러왔어요.");if(!wasBroken)offerUndo(before,"백업을 합쳤어요")}
-  catch(e){status("다이어리 백업 파일이 아니에요.")}
-  $("file").value=""};
+  try{const raw=JSON.parse(await f.text());if(!raw||!raw.days)throw 0;pending=clean(raw);
+    const days=Object.keys(pending.days).sort();
+    $("previewText").textContent=`${pending.backup?pending.backup+"에 저장한 백업":"백업 파일"} · 기록 ${days.length}일${days.length?` (${days[0]} ~ ${days.at(-1)})`:""} · 반복 ${pending.repeats.length}개 · 습관 ${pending.habits.length}개 · D-day ${pending.ddays.length}개`;
+    $("preview").hidden=false;$("preview").scrollIntoView({block:"center"})}
+  catch(e){closePreview();status("다이어리 백업 파일이 아니에요.")}};
+$("cancelImport").onclick=closePreview;
+// 합치기: 지금 폰에 있는 내용은 지우지 않는다. 백업에만 있는 것을 더한다
+$("doImport").onclick=()=>{if(!pending)return;
+  const before=JSON.parse(JSON.stringify(data)),wasBroken=broken;
+  if(wasBroken)localStorage.setItem(STORE+"-broken",localStorage.getItem(STORE)||"");
+  data=merge(data,pending);broken=false;document.body.classList.remove("broken");closePreview();save();applySize();render();
+  status("백업을 불러왔어요.");if(!wasBroken)offerUndo(before,"백업을 합쳤어요")};
 window.addEventListener("storage",e=>{if(e.key===STORE){load();render()}});
 
 // 좌우로 밀어서 탭 이동. 지금 입력 중인 칸에서 시작한 동작은 커서 이동으로 남겨둔다
@@ -309,7 +343,7 @@ async function release(cancelled,time){
 document.addEventListener("touchend",e=>release(false,e.timeStamp));
 document.addEventListener("touchcancel",e=>release(true,e.timeStamp));
 
-$("ver").textContent="앱 버전 14";
+$("ver").textContent="앱 버전 15";
 load();if(!data.since){data.since=now();save()}applySize();show(broken?"set":"month");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
