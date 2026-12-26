@@ -48,7 +48,10 @@ let cur=now(),view="month",kind="todo",shown=now().slice(0,7);
 // 달력 아래 목록이 보여주는 날짜
 const picked=()=>cur.startsWith(shown)?cur:now().startsWith(shown)?now():shown+"-01";
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
-function delBtn(fn){const b=el("button","×");b.type="button";b.setAttribute("aria-label","삭제");
+function icon(name){const NS="http://www.w3.org/2000/svg",s=document.createElementNS(NS,"svg"),u=document.createElementNS(NS,"use");
+  s.setAttribute("class","i");s.setAttribute("aria-hidden","true");u.setAttribute("href","#i-"+name);s.append(u);return s}
+function hit(label,body){const b=el("button",null,"hit");b.type="button";b.append(el("span",label,"sub"),body);return b}
+function delBtn(fn){const b=el("button",null,"icon");b.append(icon("del"));b.type="button";b.setAttribute("aria-label","삭제");
   b.onclick=()=>{const before=JSON.parse(JSON.stringify(data));fn();render();offerUndo(before)};return b}
 let undoTimer,undoFrom=null;
 function hideUndo(){clearTimeout(undoTimer);undoFrom=null;$("undo").hidden=true}
@@ -98,12 +101,12 @@ function moveBar(k,it){
 function row(k,it){
   const li=el("li",null,it.k==="todo"&&it.done?"done":"");
   if(it.k==="todo"){const c=el("input");c.type="checkbox";c.checked=!!it.done;c.setAttribute("aria-label",it.tx+" 완료");
-    c.onchange=()=>{setDone(k,it,c.checked);render()};li.append(c)}
+    c.onchange=()=>{setDone(k,it,c.checked);render()};const ck=el("label",null,"ck");ck.append(c);li.append(ck)}
   else li.append(el("time",it.at||"·"));
   const text=el("span",it.tx,"tx");
-  if(it.rep)text.append(el("small"," ↻ 반복","sub"));else text.onclick=()=>startEdit(k,it,text);
+  if(it.rep){const r=el("small",null,"sub rep");r.append(icon("rep"),"반복");text.append(r)}else text.onclick=()=>startEdit(k,it,text);
   li.append(text);
-  if(!it.rep){const mv=el("button","→");mv.type="button";mv.setAttribute("aria-label",it.tx+" 날짜 옮기기");
+  if(!it.rep){const mv=el("button",null,"icon");mv.append(icon("move"));mv.type="button";mv.setAttribute("aria-label",it.tx+" 날짜 옮기기");
     mv.onclick=()=>{const open=li.querySelector(".move");if(open){open.remove();return}li.append(moveBar(k,it))};li.append(mv)}
   li.append(delBtn(()=>change(k,x=>{if(it.rep)x.rskip=[...x.rskip,it.id];else x.items=x.items.filter(i=>i.id!==it.id)})));
   return li;
@@ -121,7 +124,7 @@ function renderPast(){
     const d=new Date(base.getFullYear(),base.getMonth()-back,base.getDate());if(d.getDate()!==base.getDate())continue;
     const k=key(d),e=day(k),lines=[...e.items.map(i=>i.tx),e.note.split("\n")[0]].filter(Boolean);
     if(!lines.length&&e.mood<0)continue;
-    const b=el("button",`${label} ${e.mood>=0?MOODS[e.mood]:""} ${lines.slice(0,3).join(" · ")}`,"hit");b.type="button";b.onclick=()=>{cur=k;render();window.scrollTo(0,0)};out.push(b)}
+    const b=hit(label,[e.mood>=0?MOODS[e.mood]:"",lines.slice(0,3).join(" · ")].filter(Boolean).join(" "));b.onclick=()=>{cur=k;render();window.scrollTo(0,0)};out.push(b)}
   $("past").replaceChildren(...out);
 }
 function renderDay(){
@@ -184,11 +187,11 @@ function renderMonth(){
     wrap.open=k===openKey;wrap.append(sum,box);rows.push(wrap)}
   $("weeks").replaceChildren(...rows);
   const es=keys.map(day),todos=keys.flatMap(k=>itemsFor(k).filter(i=>i.k==="todo"));
-  const lines=[`기록한 날 ${es.filter(has).length} / ${len}일`,`할 일 완료 ${todos.filter(i=>i.done).length} / ${todos.length}개`];
+  const lines=[["기록한 날",`${es.filter(has).length} / ${len}일`],["할 일 완료",`${todos.filter(i=>i.done).length} / ${todos.length}개`]];
   const moods=MOODS.map((x,i)=>[x,es.filter(e=>e.mood===i).length]).filter(a=>a[1]);
-  if(moods.length)lines.push("기분 "+moods.map(([x,n])=>x+n).join("  "));
-  for(const h of data.habits)lines.push(`${h.name} ${es.filter(e=>e.habits.includes(h.id)).length}일`);
-  $("stats").replaceChildren(...lines.map(t=>el("div",t)));
+  if(moods.length)lines.push(["기분",moods.map(([x,n])=>x+n).join("  ")]);
+  for(const h of data.habits)lines.push([h.name,`${es.filter(e=>e.habits.includes(h.id)).length}일`]);
+  $("stats").replaceChildren(...lines.map(([t,v])=>{const d=el("div");d.append(el("dt",t),el("dd",v));return d}));
 }
 function renderFind(){
   const q=$("q").value.trim().toLowerCase(),out=[];
@@ -197,7 +200,7 @@ function renderFind(){
     ...data.repeats.filter(r=>!r.until).map(r=>[r.from,r.tx,r.from+"부터 반복"])].sort((a,b)=>a[0].localeCompare(b[0]));
   if(q)for(const[k,t,head] of found){
     const at=String(t).toLowerCase().indexOf(q);if(at<0)continue;
-    const b=el("button",`${head}  ${String(t).slice(Math.max(0,at-20),at+60)}`,"hit");b.onclick=()=>{cur=k;show("day")};out.push(b)}
+    const b=hit(head,String(t).slice(Math.max(0,at-20),at+60));b.onclick=()=>{cur=k;show("day")};out.push(b)}
   $("hits").replaceChildren(...out);
   if(!out.length)$("hits").append(el("p",q?"찾는 내용이 없어요.":"찾을 단어를 입력하세요.","sub"));
 }
@@ -343,7 +346,7 @@ async function release(cancelled,time){
 document.addEventListener("touchend",e=>release(false,e.timeStamp));
 document.addEventListener("touchcancel",e=>release(true,e.timeStamp));
 
-$("ver").textContent="앱 버전 15";
+$("ver").textContent="앱 버전 16";
 load();if(!data.since){data.since=now();save()}applySize();show(broken?"set":"month");
 navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});

@@ -14,130 +14,190 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* 종이 플래너: 상단 날짜, 바로 입력, 아래로 기록 */
-:root{--bg:#eef1ee;--paper:#fbfcfa;--ink:#1f2a27;--sub:#66736e;--line:#d5ddd8;--accent:#1f6f5c;--red:#c0392f;--blue:#2c5fb3;
+:root{--bg:#eef1ee;--paper:#fbfcfa;--ink:#1f2a27;--sub:#53605b;--line:#d5ddd8;--edge:#bcc8c2;--accent:#1f6f5c;--red:#b03026;--blue:#2c5fb3;
+--tint:color-mix(in srgb,var(--accent) 14%,var(--paper));--tap:44px;
 --head:'Gowun Batang',serif;--body:'Gowun Dodum',system-ui,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--paper:#1a2220;--ink:#e6ece9;--sub:#93a29c;--line:#2e3a36;--accent:#6cc3aa;--red:#f08078;--blue:#86aef0;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121816;--paper:#1a2220;--ink:#e6ece9;--sub:#93a29c;--line:#2e3a36;--accent:#6cc3aa;--red:#f08078;--blue:#86aef0;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--paper:#1a2220;--ink:#e6ece9;--sub:#a0aea8;--line:#2e3a36;--edge:#465550;--accent:#6cc3aa;--red:#f49a93;--blue:#9dbdf3;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121816;--paper:#1a2220;--ink:#e6ece9;--sub:#a0aea8;--line:#2e3a36;--edge:#465550;--accent:#6cc3aa;--red:#f49a93;--blue:#9dbdf3;color-scheme:dark}
 *{box-sizing:border-box}
-body{min-height:100vh;touch-action:pan-y pinch-zoom;margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
-main{overflow-x:clip;max-width:560px;margin:0 auto;padding:12px 16px 40px}
-button,input,textarea,select{font:inherit;color:inherit}
-select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px;font-size:16px}
-li input.tx{padding:2px 8px}
-button{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
-button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+[hidden]{display:none!important}
+::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input,textarea{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px}
-.row{display:flex;gap:6px;align-items:center}.grow{flex:1;min-width:0}
-nav{margin-bottom:14px}
-h1{font:700 26px/1.3 var(--head);margin:0;text-wrap:balance}
-h2{font:700 15px var(--head);margin:22px 0 8px;color:var(--sub)}
-.hol{color:var(--red);min-height:1.6em}.sub{color:var(--sub);font-size:13px}
-#status{min-height:1.6em;margin:4px 0}
-ul{list-style:none;margin:8px 0 0;padding:0}
-li{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0}
-li .tx{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
-li.done .tx{text-decoration:line-through;color:var(--sub)}
-li time{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
-li button{padding:0 8px;background:none}
-li input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;accent-color:var(--accent)}
-#moods button{flex:1;font-size:22px;padding:4px}
-textarea{min-height:160px;resize:vertical}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
-.grid button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-width:0;padding:3px 2px;min-height:82px;line-height:1.3;font-variant-numeric:tabular-nums}
-.grid button.today{border:2px solid var(--accent)}
-.grid small{display:block;font-size:10px;line-height:1.35;white-space:nowrap;overflow:hidden}
-.grid .ev{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:3px;text-align:left;padding:0 2px;color:var(--ink)}
-.grid .hd{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
-.grid .dd{background:var(--accent);color:var(--paper)}
-.grid .done{text-decoration:line-through;color:var(--sub)}
-.grid .more{color:var(--sub)}
+body{min-height:100vh;touch-action:pan-y pinch-zoom;margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);caret-color:var(--accent);-webkit-tap-highlight-color:transparent}
+main{overflow-x:clip;max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+
+/* 글자 */
+h1{font:700 1.625em/1.3 var(--head);margin:0;text-align:center;text-wrap:balance}
+h2{font:700 1.0625em/1.4 var(--head);margin:32px 0 10px}
+section>h2:first-child{margin-top:0}
+.sub{color:var(--sub);font-size:13px}
+p.sub{margin:0 0 10px}
 .sun{color:var(--red)}.sat{color:var(--blue)}
-.hit{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
-#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;white-space:nowrap;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* 버튼과 입력 칸 */
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:var(--tap);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer;transition:background-color .15s,border-color .15s}
+button:active{background:var(--tint)}
+button[aria-pressed="true"]{background:var(--tint);border-color:var(--accent)}
+button[type="submit"]{background:var(--accent);border-color:var(--accent);color:var(--paper);white-space:nowrap}
+button.icon{display:grid;place-items:center;flex:none;width:var(--tap);padding:0;background:none;border-color:transparent;color:var(--sub)}
+input,textarea,select{min-height:var(--tap);background:var(--paper);border:1px solid var(--edge);border-radius:8px;padding:9px 12px;font-size:16px}
+input,textarea{width:100%}
+::placeholder{color:var(--sub);opacity:1}
+textarea{display:block;min-height:160px;resize:none;field-sizing:content}
+input[type="checkbox"]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent)}
+@media (hover:hover){button:hover{border-color:var(--accent)}button[type="submit"]:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}button.icon:hover{color:var(--ink);background:var(--tint);border-color:transparent}}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1;min-width:0}
+form .row+.row,form input+.row{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.wide{width:100%}
+
+/* 위쪽 탭 */
+nav{margin-bottom:20px}
+.tabs{display:flex;flex:1;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:3px}
+.tabs button{flex:1;padding:6px 0;border:0;border-radius:7px;background:none;color:var(--sub);white-space:nowrap}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--paper)}
+#today{background:none;border-color:transparent;color:var(--accent);padding:6px 10px;white-space:nowrap}
+
+/* 하루 */
+.hol{color:var(--red);min-height:1.6em;text-align:center}
+#ddays{justify-content:center;margin:4px 0 16px}#ddays:empty{display:none}
+#ddays span{background:var(--tint);border-radius:99px;padding:2px 12px;font-size:.8125em}
+#carry,#goToday{margin-top:12px}
+#goal,#wGoal{min-height:76px}
+#moods button{flex:1;font-size:24px;line-height:1.3;padding:6px 0}
+#past{margin-top:20px}
+
+/* 목록: 첫 줄에 체크 칸, 글자, 버튼 높이를 맞춘다 */
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:flex-start;border-bottom:1px solid var(--line);padding:2px 0;line-height:1.5em}
+li:last-child{border-bottom:0}
+li.sub{padding:10px 0}
+li .tx{flex:1;min-width:0;padding:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+li input.tx{padding:9px 8px}
+li.done .tx{text-decoration:line-through;color:var(--sub)}
+li time{padding:10px 12px 10px 0;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+li .ck{display:flex;align-items:center;width:34px;height:calc(1.5em + 20px);cursor:pointer}
+li button.icon{width:40px;height:calc(1.5em + 20px)}
+li button.icon:last-of-type{margin-right:-10px}
+li .rep{display:inline-flex;align-items:center;gap:3px;margin-left:8px;white-space:nowrap}.rep .i{width:14px;height:14px}
+li button.pick{text-align:left;border:0;background:none}
+.move{display:flex;gap:8px;flex-basis:100%;flex-wrap:wrap;padding:2px 0 10px}.move input{width:auto;flex:1;min-width:130px}
+
+/* 달력: 오늘은 숫자를 채우고, 고른 날은 테두리를 두른다 */
+#todayLine{font:inherit;color:var(--sub);text-align:center;margin:0}
+#remind{margin-bottom:12px;color:var(--red)}
+.head{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.grid button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-width:0;padding:3px 2px;min-height:82px;border-radius:6px;line-height:1.3;font-variant-numeric:tabular-nums}
+.grid button>span{align-self:center;min-width:1.7em;padding:.1em .2em;border-radius:99px;line-height:1.5}
+.grid button.today>span{background:var(--accent);color:var(--paper)}
+.grid button.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.grid small{display:block;font-size:10.5px;line-height:1.4;white-space:nowrap;overflow:hidden}
+.grid .ev{background:color-mix(in srgb,var(--accent) 16%,var(--paper));border-radius:3px;text-align:left;padding:0 2px;color:var(--ink)}
+.grid .hd{background:color-mix(in srgb,var(--red) 11%,var(--paper));color:var(--red)}
+.grid .dd{background:var(--accent);color:var(--paper)}
+.grid .done{background:var(--paper);text-decoration:line-through;color:var(--sub)}
+.grid .more{color:var(--ink)}
+.grid button[data-mood]{background:color-mix(in srgb,var(--mood) 22%,var(--paper));border-color:color-mix(in srgb,var(--mood) 34%,var(--paper))}
+.grid button[data-mood].sel{border-color:var(--accent)}
+[data-mood="0"]{--mood:#f2b705}[data-mood="1"]{--mood:#4caf50}[data-mood="2"]{--mood:#8a94a0}[data-mood="3"]{--mood:#3d7edb}[data-mood="4"]{--mood:#e0453a}
+#weeks summary{display:flex;align-items:center;gap:10px;min-height:var(--tap);padding:8px 0;border-top:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere;list-style:none}
+#weeks summary::-webkit-details-marker{display:none}
+#weeks summary::before{content:"";flex:none;width:7px;height:7px;margin:0 3px;border:solid var(--sub);border-width:0 1.75px 1.75px 0;transform:rotate(-45deg);transition:transform .15s}
+#weeks [open]>summary::before{transform:rotate(45deg)}
+#weeks textarea{min-height:64px;margin-bottom:12px}
+#stats{margin:0 0 20px}
+#stats div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:8px 0}
+#stats dt{color:var(--sub);min-width:0;overflow-wrap:anywhere}#stats dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+
+/* 찾기, 설정 */
+#hits{margin-top:12px}
+.hit{display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px 14px;overflow-wrap:anywhere}
+.hit .sub{display:block}
+.check{display:flex;gap:10px;align-items:center;min-height:var(--tap)}
+#rDays{gap:4px}#rDays button{padding:6px 0}
+#preview{border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px;background:var(--paper)}#previewText{margin:0 0 6px}
+#bk{margin-top:12px}
+
+/* 알림 */
+#status,#undo{position:fixed;background:var(--ink);color:var(--bg);border-radius:10px}
+#status{left:16px;right:16px;top:calc(8px + env(safe-area-inset-top));z-index:2;max-width:528px;margin:0 auto;padding:10px 16px}
+#status:empty{display:none}
+#undo{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;white-space:nowrap;padding:6px 6px 6px 16px}
 #undo button{color:var(--ink)}
+body.broken main{padding-top:calc(112px + env(safe-area-inset-top))}
+body.broken nav,body.broken #set>:not(.bk){display:none}
+
+/* 글자 크기 설정 */
 :root[data-size="l"] body{font-size:18px}:root[data-size="xl"] body{font-size:20px}
 :root[data-size="l"] .grid small{font-size:12px}:root[data-size="xl"] .grid small{font-size:13px}
-:root[data-size="l"] .sub,:root[data-size="l"] li time{font-size:15px}:root[data-size="xl"] .sub,:root[data-size="xl"] li time{font-size:17px}
-:root[data-size="l"] input,:root[data-size="l"] textarea{font-size:18px}:root[data-size="xl"] input,:root[data-size="xl"] textarea{font-size:20px}
-#status{position:fixed;left:16px;right:16px;top:calc(8px + env(safe-area-inset-top));z-index:2;margin:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px}
-#status:empty{display:none}
-body.broken nav,body.broken #set>:not(.bk){display:none}
-.grid button.sel{box-shadow:0 0 0 3px var(--accent) inset}
-.check{display:flex;gap:6px;align-items:center;margin-top:6px}.check input{width:18px;height:18px}
-#rDays button{padding:6px 0;min-width:0}
-#preview{border:1px solid var(--line);border-radius:8px;padding:0 12px 12px;margin-top:10px;background:var(--paper)}
-[hidden]{display:none!important}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-#ddays span{background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px}
-#goal,#wGoal{min-height:90px}
-#weeks summary{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}#weeks textarea{min-height:64px;margin-top:6px}
-li{flex-wrap:wrap}li button{min-width:36px;min-height:34px}
-.move{display:flex;gap:6px;flex-basis:100%;flex-wrap:wrap}.move button{padding:4px 10px}.move input{width:auto;flex:1;min-width:130px;padding:4px 8px}
-li button.pick{flex:1;text-align:left;border:0;padding:0;min-width:0}
-.grid button[data-mood="0"]{background:color-mix(in srgb,#f2b705 38%,var(--paper))}.grid button[data-mood="1"]{background:color-mix(in srgb,#4caf50 30%,var(--paper))}
-.grid button[data-mood="2"]{background:color-mix(in srgb,#8a94a0 30%,var(--paper))}.grid button[data-mood="3"]{background:color-mix(in srgb,#3d7edb 34%,var(--paper))}
-.grid button[data-mood="4"]{background:color-mix(in srgb,#e0453a 34%,var(--paper))}
+:root[data-size="l"] :is(.sub,li time){font-size:15px}:root[data-size="xl"] :is(.sub,li time){font-size:17px}
+:root[data-size="l"] :is(input,textarea,select){font-size:18px}:root[data-size="xl"] :is(input,textarea,select){font-size:20px}
+:root[data-size="xl"] nav{gap:2px}:root[data-size="xl"] #today{padding:6px}
+@media (prefers-reduced-motion:reduce){*,::before{transition:none!important}}
 </style>
 </head>
 <body>
+<svg hidden><symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-move" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol><symbol id="i-del" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-rep" viewBox="0 0 24 24"><path d="M4 11a7 7 0 0 1 7-6h8M16 2l3 3-3 3M20 13a7 7 0 0 1-7 6H5M8 22l-3-3 3-3"/></symbol></svg>
 <main>
 <nav class="row">
-<button id="tDay" aria-pressed="true">하루</button><button id="tMonth" aria-pressed="false">달력</button><button id="tFind" aria-pressed="false">찾기</button>
-<button id="tSet" aria-pressed="false">설정</button><span class="grow"></span><button id="today">오늘</button>
+<div class="tabs"><button id="tDay" aria-pressed="true">하루</button><button id="tMonth" aria-pressed="false">달력</button><button id="tFind" aria-pressed="false">찾기</button>
+<button id="tSet" aria-pressed="false">설정</button></div><button id="today">오늘</button>
 </nav>
 <div id="status" class="sub" role="status"></div>
 
 <section id="day">
-<div class="row"><button id="prev" aria-label="전날">‹</button><h1 class="grow" id="title" style="text-align:center"></h1><button id="next" aria-label="다음 날">›</button></div>
-<div class="hol sub" id="hol" style="text-align:center;color:var(--red)"></div>
-<div class="chips" id="ddays" style="justify-content:center;margin-bottom:8px"></div>
+<div class="row"><button class="icon" id="prev" aria-label="전날"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button><h1 class="grow" id="title"></h1><button class="icon" id="next" aria-label="다음 날"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button></div>
+<div class="hol sub" id="hol"></div>
+<div class="chips" id="ddays"></div>
 <form id="add">
 <div class="row"><input id="quick" class="grow" placeholder="할 일 쓰고 엔터" autocomplete="off" enterkeyhint="send"><button id="send" type="submit">추가</button></div>
-<div class="row" style="margin-top:6px"><button type="button" id="kTodo" aria-pressed="true">할 일</button><button type="button" id="kLog" aria-pressed="false">기록</button></div>
+<div class="row"><button type="button" id="kTodo" aria-pressed="true">할 일</button><button type="button" id="kLog" aria-pressed="false">기록</button></div>
 </form>
 <ul id="items"></ul>
-<button type="button" id="carry" style="margin-top:8px" hidden></button>
+<button type="button" id="carry" hidden></button>
 <h2 id="wTitle">이번 주 목표</h2><textarea id="wGoal" placeholder="이번 주에 꼭 할 것"></textarea>
 <h2>습관</h2><div class="chips" id="habits"></div>
 <h2>오늘 기분</h2><div class="row" id="moods"></div>
 <h2>일기</h2><textarea id="note" placeholder="길게 쓰고 싶은 날에"></textarea>
-<div id="past" style="margin-top:14px"></div>
+<div id="past"></div>
 </section>
 
 <section id="month" hidden>
-<button type="button" id="remind" style="width:100%;margin-bottom:10px;color:var(--red)" hidden></button>
-<h2 id="todayLine" style="margin-top:0;color:var(--ink);font-size:18px"></h2>
-<div class="row" style="margin-bottom:10px"><button id="mPrev" aria-label="이전 달">‹</button><h1 class="grow" id="mTitle" style="text-align:center"></h1><button id="mNext" aria-label="다음 달">›</button></div>
+<button type="button" id="remind" class="wide" hidden></button>
+<h2 id="todayLine"></h2>
+<div class="row head"><button class="icon" id="mPrev" aria-label="이전 달"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button><h1 class="grow" id="mTitle"></h1><button class="icon" id="mNext" aria-label="다음 달"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button></div>
 <div class="grid" id="cal"></div>
 <h2 id="pickTitle">오늘 할 일</h2>
 <form id="tAdd" class="row"><input id="tQuick" class="grow" placeholder="오늘 할 일 쓰고 엔터" autocomplete="off" enterkeyhint="send" maxlength="200"><button type="submit">추가</button></form>
 <ul id="todayList"></ul>
-<button type="button" id="goToday" style="margin-top:8px;width:100%">오늘 기록하기</button>
+<button type="button" id="goToday" class="wide">오늘 기록하기</button>
 <h2>이번 달 목표</h2><textarea id="goal" placeholder="이번 달에 꼭 하고 싶은 것"></textarea>
 <h2>주간 목표 (월~일)</h2>
-<p class="sub" style="margin:0">다른 주는 날짜를 누르면 펼쳐져요.</p><div id="weeks"></div>
-<h2>이번 달 돌아보기</h2><div id="stats"></div>
+<p class="sub">다른 주는 날짜를 누르면 펼쳐져요.</p><div id="weeks"></div>
+<h2>이번 달 돌아보기</h2><dl id="stats"></dl>
 <p class="sub">날짜를 누르면 아래에 그날 할 일이 보이고, 한 번 더 누르면 그날로 가요. 거기서 <b>할 일</b>로 적으면 달력에 일정이 나타나요.</p>
 </section>
 
 <section id="find" hidden>
 <input id="q" type="search" placeholder="기록, 할 일, 일기에서 찾기">
-<div id="hits" style="margin-top:10px"></div>
+<div id="hits"></div>
 </section>
 
 <section id="set" hidden>
-<h2 style="margin-top:0">습관</h2>
-<p class="sub" style="margin:0 0 8px">아래 목록에서 이름을 누르면 고칠 수 있어요.</p>
+<h2>습관</h2>
+<p class="sub">아래 목록에서 이름을 누르면 고칠 수 있어요.</p>
 <form id="hForm" class="row"><input id="hName" class="grow" placeholder="예: 운동, 물 2L, 독서" maxlength="20"><button type="submit">추가</button></form>
 <ul id="hList"></ul>
 <h2>반복 일정</h2>
-<form id="rForm"><input id="rText" placeholder="예: 분리수거, 9시 영양제" maxlength="100"><div class="row" style="margin-top:6px"><select id="rCycle" aria-label="반복 주기"><option value="weekly">매주</option><option value="daily">매일</option><option value="monthly">매월</option></select><input id="rDate" type="date" class="grow" aria-label="시작 날짜"></div>
-<div class="row" id="rDays" style="margin-top:6px" hidden><button type="button" class="grow" data-d="1" aria-pressed="false">월</button><button type="button" class="grow" data-d="2" aria-pressed="false">화</button><button type="button" class="grow" data-d="3" aria-pressed="false">수</button><button type="button" class="grow" data-d="4" aria-pressed="false">목</button><button type="button" class="grow" data-d="5" aria-pressed="false">금</button><button type="button" class="grow" data-d="6" aria-pressed="false">토</button><button type="button" class="grow" data-d="0" aria-pressed="false">일</button></div>
-<div class="row" style="margin-top:6px"><label for="rEnd" class="sub">끝나는 날 (선택)</label><input id="rEnd" type="date" class="grow"><button type="submit">추가</button></div></form>
+<form id="rForm"><input id="rText" placeholder="예: 분리수거, 9시 영양제" maxlength="100"><div class="row"><select id="rCycle" aria-label="반복 주기"><option value="weekly">매주</option><option value="daily">매일</option><option value="monthly">매월</option></select><input id="rDate" type="date" class="grow" aria-label="시작 날짜"></div>
+<div class="row" id="rDays" hidden><button type="button" class="grow" data-d="1" aria-pressed="false">월</button><button type="button" class="grow" data-d="2" aria-pressed="false">화</button><button type="button" class="grow" data-d="3" aria-pressed="false">수</button><button type="button" class="grow" data-d="4" aria-pressed="false">목</button><button type="button" class="grow" data-d="5" aria-pressed="false">금</button><button type="button" class="grow" data-d="6" aria-pressed="false">토</button><button type="button" class="grow" data-d="0" aria-pressed="false">일</button></div>
+<div class="row"><label for="rEnd" class="sub">끝나는 날 (선택)</label><input id="rEnd" type="date" class="grow"><button type="submit">추가</button></div></form>
 <ul id="rList"></ul>
 <h2>D-day</h2>
-<form id="dForm"><input id="dName" placeholder="예: 여행, 시험, 기념일" maxlength="30"><div class="row" style="margin-top:6px"><input id="dDate" type="date" class="grow"><button type="submit">추가</button></div>
+<form id="dForm"><input id="dName" placeholder="예: 여행, 시험, 기념일" maxlength="30"><div class="row"><input id="dDate" type="date" class="grow"><button type="submit">추가</button></div>
 <label class="sub check"><input id="dKeep" type="checkbox"> 지난 뒤에도 D+로 계속 세기</label></form>
 <ul id="dList"></ul>
 <h2>글자 크기</h2>
